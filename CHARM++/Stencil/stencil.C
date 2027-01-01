@@ -358,6 +358,10 @@ public:
           #endif
         }
       }
+
+      // add constant to solution to force refresh of neighbor data, if any
+      for (int j=jstart; j<=jend; j++)
+        for (int i=istart; i<=iend; i++) IN(i,j) += 1.0;
     }
 
     void compute_local_norm() {
