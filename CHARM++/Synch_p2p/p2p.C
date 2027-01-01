@@ -13,7 +13,6 @@
 
 // specify the number of worker chares in each dimension
 /*readonly*/ int num_chares;
-/*readonly*/ double startTime, endTime;
 
 class ghostMsg : public CMessage_ghostMsg {
 public:
@@ -103,11 +102,11 @@ public:
 	array.run();
     }
 
-    // One worker reports back to here when it completes the workload
-    void report(double result) {
-      double totalTime, flops, diff;
+    // All workers report back to here when they complete the workload; the sums are
+    // the corner value (from the last worker) and the elapsed time (from worker 0)
+    void report(int count, double *values) {
+      double result = values[0], totalTime = values[1], flops, diff;
       double corner_val = (double) ((maxiterations+1)*(m+n-2));
-      totalTime = endTime - startTime;
       // flip sign of time if grouping is applied (cheating)                       
       if (grp>1) totalTime *= -1.0;
       flops = (double) (2*(n-1)) * (double) (m-1)*maxiterations;
@@ -132,6 +131,7 @@ class P2p: public CBase_P2p {
 public:
   int iterations;
   double result;
+  double startTime; // used by chare 0 only
   int    offset, istart, iend, j; // global grid indices of strip
   long   width; 
   double * RESTRICT vector;
