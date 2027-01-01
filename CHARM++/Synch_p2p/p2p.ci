@@ -7,8 +7,6 @@ mainmodule p2p {
   readonly int grp;
 
   readonly int num_chares;
-  readonly double startTime;
-  readonly double endTime;
 
   message ghostMsg {
     double gp[];
@@ -20,7 +18,7 @@ mainmodule p2p {
 
   mainchare Main {
     entry Main(CkArgMsg *m);
-    entry void report(double);
+    entry [reductiontarget] void report(int count, double values[count]);
   };
 
   array [1D] P2p {
@@ -78,11 +76,14 @@ mainmodule p2p {
         CkCallback cb(CkReductionTarget(P2p, barrier_stop), thisProxy);     
         contribute(0, NULL, CkReduction::nop, cb);
       }    
-      when barrier_stop(void) serial "barrier_stop" {
-        if (thisIndex == 0) endTime = CkWallTimer();
-      }
-      serial "report solution norm" {
-        if (thisIndex==num_chares-1) mainProxy.report(ARRAY(iend-istart,n-1));
+      when barrier_stop(void) serial "report corner value and time" {
+        // chare 0 has the time, the last chare has the corner value; one reduction
+        // delivers both, so the main chare cannot see one without the other
+        double values[2] = {0.0, 0.0};
+        if (thisIndex == num_chares-1) values[0] = ARRAY(iend-istart,n-1);
+        if (thisIndex == 0) values[1] = CkWallTimer() - startTime;
+        contribute(sizeof(values), values, CkReduction::sum_double,
+                   CkCallback(CkReductionTarget(Main, report), mainProxy));
       }
     };
   };
